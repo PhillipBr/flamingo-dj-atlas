@@ -9,8 +9,58 @@
 @media(max-width:650px){header{gap:5px;padding:9px 3%}header button{font-size:13px;padding:10px 6px}header #home{width:100%;text-align:center}input,select{font-size:16px}aside{padding:8px 3%}#group{padding:8px}article{padding:10px 3%}.bar{gap:6px}.actions button{padding:9px;font-size:14px}#panel{max-height:110px}button{touch-action:manipulation}svg.map{max-height:65vh}body{padding-bottom:env(safe-area-inset-bottom)}}
 </style>
 <header><button id="home"><b><span>▂▅█▃▆</span>　FLAMINGO <span>DJ</span></b></button><button class="box" id="edm">Explorar EDM</button><button id="guides">Comparar guías ↗</button><input type="search" placeholder="Buscar entre los géneros…" aria-label="Buscar género"></header>
-<main><article><div class="bar"><div><h1></h1><small id="sub"></small></div><div class="actions"><button class="box" id="mode" aria-pressed="false">▦ Ver todos</button><button class="box" id="back">← Volver</button></div></div><div id="stage"></div><footer></footer></article>
-<aside><h2>Tu recorrido</h2><div class="path" aria-live="polite"></div><button class="box" id="group"></button><section id="panel"></section></aside></main>
+<style>
+#edit,#changes{color:var(--pink);background:#342236;border:1px solid #7b4565}
+#editor,#storeDialog{width:min(620px,96vw);max-height:92dvh;background:#161824;border:1px solid #43465b;border-radius:18px;color:inherit;padding:18px}
+#editor::backdrop,#storeDialog::backdrop{background:#060711d9}
+.atlasForm input,.atlasForm select{width:100%;font-size:16px;margin:8px 0;min-height:44px}
+.atlasForm h2{margin:0}.atlasForm p{line-height:1.5}.atlasForm small{display:block;line-height:1.45}
+.atlasForm a{color:#80e1dc}.atlasForm button{min-height:44px}
+#choices{max-height:32dvh;overflow:auto}
+#choices button,#savedList button{display:block;width:100%;overflow-wrap:anywhere;border-bottom:1px solid var(--line)}
+#destination{background:#252a3c;border-radius:10px;padding:12px;margin-top:12px;overflow-wrap:anywhere}
+#preview{color:#7ae6cb;overflow-wrap:anywhere;font-weight:600}
+.atlasForm button[aria-pressed=true],.atlasForm .save{background:#ff95bb;color:#211127;font-weight:bold}
+.atlasForm .save{display:block;width:100%;text-align:center}
+#savedList{max-height:29dvh;overflow:auto;margin:10px 0}
+#notice{font-size:14px;color:#90e9dc;position:sticky;top:0;z-index:5;background:#172d30;padding:10px;text-align:center}
+#notice:empty{display:none}
+#changes{margin:4px 0;justify-content:center}
+#editor [hidden],#storeDialog [hidden],#edit[hidden]{display:none}
+@media(max-width:950px){aside #group,aside #changes{width:auto;display:inline-flex;margin:4px 3px;font-size:14px;padding:9px;gap:6px}.atlasForm{font-size:14px}}
+@media(max-width:650px){header{gap:5px;padding:9px 3%}header button{font-size:13px;padding:10px 6px}header #home{width:100%;text-align:center}input,select{font-size:16px}aside{padding:8px 3%}#group{padding:8px}article{padding:10px 3%}.bar{gap:6px}.actions button{padding:9px;font-size:14px}#panel{max-height:110px}button{touch-action:manipulation}svg.map{max-height:65vh}body{padding-bottom:env(safe-area-inset-bottom)}}
+</style>
+<div id="notice" role="status"></div>
+<dialog class="atlasForm" id="editor">
+<div class="bar"><h2 id="editTitle">Clasificar</h2><button id="cancelEdit">Cerrar ✕</button></div>
+<div id="newBox"><label for="newName">NOMBRE DEL NUEVO ESTILO</label><input id="newName" maxlength="80" placeholder="Japanese Dreampop"></div>
+<label for="findRef">BUSCA UNA REFERENCIA Y ELIGE SU RUTA</label>
+<input type="search" id="findRef" placeholder="Por ejemplo, J-Pop" autocomplete="off">
+<div id="choices"></div>
+<div id="destination" hidden></div>
+<div id="position" hidden>
+<p><button id="inside">Dentro de</button> <button id="beside">Al mismo nivel</button></p>
+<small id="explain"></small><p id="preview"></p>
+<button class="save" id="saveEdit">Guardar en este dispositivo</button>
+</div>
+<p id="editError" role="alert" class="pink"></p>
+<button id="undoEdit" class="box">Quitar clasificación</button>
+</dialog>
+<dialog class="atlasForm" id="storeDialog">
+<div class="bar"><h2>Mis cambios</h2><button id="closeStore">Cerrar ✕</button></div>
+<p id="syncState"></p>
+<small>Los cambios se guardan en este navegador. Descarga una copia antes de borrar sus datos o cambiar de teléfono.</small>
+<p><button class="box" id="createStyle">＋ Nuevo estilo</button></p>
+<div id="savedList"></div>
+<button id="download" class="save">Descargar clasificaciones.json</button>
+<p><button id="uploadLocal" class="box">Importar copia</button><input hidden type="file" id="chooseFile" accept=".json,application/json"></p>
+<details><summary>Publicar en GitHub</summary>
+<p>Descarga la lista completa y <a href="https://github.com/PhillipBr/flamingo-dj-atlas/upload/main" target="_blank" rel="noopener">abre la subida de GitHub</a> con una cuenta autorizada. Sube el archivo con el nombre exacto <b>clasificaciones.json</b> y confirma el cambio en main. Las rutas pasarán a ser públicas al actualizarse Pages.</p>
+<small>Comprueba primero que tienes la última versión. El archivo sustituye la lista publicada. Solo contiene nombres, rutas y el tipo de relación.</small></details>
+<p id="storeError" role="alert" class="pink"></p>
+</dialog>
+<main><article><div class="bar"><div><h1></h1><small id="sub"></small></div><div class="actions"><button id="edit" hidden>Clasificar</button><button class="box" id="mode" aria-pressed="false">▦ Ver todos</button><button class="box" id="back">← Volver</button></div></div><div id="stage"></div><footer></footer></article>
+<aside><h2>Tu recorrido</h2><div class="path" aria-live="polite"></div><button class="box" id="group"></button><button id="changes">Mis cambios</button><section id="panel"></section></aside></main>
 <dialog id="guide" aria-labelledby="guideTitle">
 <div class="bar"><h2 id="guideTitle">Comparar guías</h2><button id="closeGuide" aria-label="Cerrar">✕</button></div>
 <div class="controls"><select id="source" aria-label="Guía"><option value="">Todas las guías</option><option>Rock Atlas</option><option>Map of Metal</option><option>The Sound Atlas</option><option>Ishkur</option><option>Musicmap</option></select><select id="scene" aria-label="Escena o familia"></select><input id="term" type="search" aria-label="Filtrar fichas" placeholder="Buscar en las guías"></div>
@@ -109,14 +159,14 @@ const index=Object.fromEntries(all.map(i=>[i,normalize(N[i]+' '+(aliases[N[i]]||
 $('#mode').onclick=()=>{full=!full;draw();window.scrollTo(0,0)}
 let route=[0],page=0,filter='Todos',historyStack=[]
 function go(next,p=0,save=true){if(save)historyStack.push([route,page,q.value,filter,window.scrollY]);route=next;page=p;q.value='';draw();window.scrollTo(0,0)}
-function openId(i){go(paths[i]?.find(r=>r[1]===route[1])||paths[i]?.[0]||[0,-1,i])}
+function openId(i){go(preferredRoute(i)||paths[i]?.find(r=>r[1]===route[1])||paths[i]?.[0]||[0,-1,i])}
 function btn(el,t,fn,extra='',cls=''){let b=document.createElement('button');b.className=cls;b.textContent=t;b.onclick=fn;if(extra){let s=document.createElement('small');s.textContent=extra;b.append(s)}el.append(b);return b}
 function back(){if(q.value){q.value='';page=0;draw();return}let h=historyStack.pop();if(h){[route,page,q.value,filter]=h;draw();window.scrollTo(0,h[4])}else go(route.slice(0,-1).length?route.slice(0,-1):[0],0,false)}
 $('#home').onclick=()=>go([0]);$('#group').onclick=()=>go([0,-1]);$('#back').onclick=back
 q.oninput=()=>{page=0;draw()};q.onkeydown=e=>{if(e.key==='Escape'){q.value='';page=0;draw()}}
 function draw(){
 let id=route.at(-1), a=kids[id]||[], search=normalize(q.value.trim()), listing=search||id===-1, mobile=innerWidth<650
-let arr=search?all.filter(i=>index[i].includes(search)).sort((a,b)=>Number(normalize(N[b])===search)-Number(normalize(N[a])===search)):id===-1?loose:a
+let arr=search?all.filter(i=>index[i].includes(search)||folded(N[i]).includes(folded(search))).sort((a,b)=>Number(normalize(N[b])===search)-Number(normalize(N[a])===search)):id===-1?loose:a
 let size=listing?24:mobile?6:10, pages=Math.max(1,Math.ceil(arr.length/size));page=Math.min(pages-1,page)
 let expanded=full&&(listing||a.length>0)
 let slice=expanded?[...arr]:arr.slice(page*size,(page+1)*size)
@@ -126,9 +176,11 @@ let mode=$('#mode')
 mode.hidden=!listing&&!a.length
 mode.setAttribute('aria-pressed',String(full))
 mode.textContent=full?(listing?'Ver por páginas':'◎ Ver mapa'):'▦ Ver todos ('+fmt(arr.length)+')'
+$('#edit').hidden=!!search||id<=0||(!editable(id)&&!active[N[id]])
+$('#edit').textContent=(active[N[id]]||!initialLoose.has(id))?'Editar ubicación':'Clasificar'
 $('#back').hidden=!search&&!id&&!historyStack.length&&!page
 $('h1').textContent=search?'Resultados':id?name(id):'Familias musicales'
-$('#sub').textContent=listing?fmt(arr.length)+' géneros':!id?D.roots.length+' familias · '+fmt(all.length-D.groups.length-D.added.length)+' de Every Noise · '+D.added.length+' nuevos · '+D.groups.length+' carpetas':a.length?a.length+' subdivisiones · Clasificación propuesta':paths[id]?'Sin subdivisiones registradas':'Pendiente de clasificación'
+$('#sub').textContent=listing?fmt(arr.length)+' géneros':!id?D.roots.length+' familias · '+fmt(baseNames.size-D.groups.length-D.added.length)+' de Every Noise · '+D.added.length+' nuevos · '+D.groups.length+' carpetas':a.length?a.length+' subdivisiones · Clasificación propuesta':paths[id]?'Sin subdivisiones registradas':'Pendiente de clasificación'
 $('.path').replaceChildren();route.forEach((x,j)=>btn($('.path'),name(x),()=>go(route.slice(0,j+1)),j?'Nivel '+j:'Inicio'))
 $('#group').innerHTML='Sin clasificar <span class="pink">'+fmt(loose.length)+' ↗</span>'
 panel.replaceChildren();function label(t){let l=document.createElement('label');l.textContent=t;panel.append(l)}
@@ -170,7 +222,183 @@ stage.querySelectorAll('g[role]').forEach(g=>{g.onclick=()=>go([...route,+g.data
 if(expanded){foot.textContent=fmt(slice.length)+" elementos visibles"}else if(pages>1){btn(foot,'← Anterior',()=>{page--;draw()}).disabled=!page;foot.append((page+1)+' / '+pages);btn(foot,'Siguiente →',()=>{page++;draw()}).disabled=page===pages-1}
 else if(!listing)foot.append(id?'Clasificación propuesta · Flamingo DJ':'Elige una familia para explorar sus ramas')
 }
-draw();window.onresize=draw
+const storageKey='flamingo-dj/atlas/revisiones-v1'
+const initialLoose=new Set(loose), baseNames=new Map(all.map(i=>[N[i],i]))
+const stablePaths=new Map(Object.entries(paths).map(([i,r])=>[+i,r]))
+const targets=all.filter(i=>stablePaths.has(i))
+const baseKids=structuredClone(kids),originalRoots=[...D.roots]
+const editable=i=>initialLoose.has(i)||!!(stablePaths.has(i)&&!baseKids[i]?.length&&!originalRoots.includes(i)&&!D.groups.includes(i))
+const initialMax=Math.max(...all)
+let published={},drafts={},active={},editKey='',chosen=null,place='inside',diskOK=true,remoteState='Copia local'
+const editor=$('#editor'),storeDialog=$('#storeDialog')
+const displayRoute=a=>a.map(x=>x.toUpperCase()).join(' › ')
+const routeNames=r=>r.slice(1).map(i=>N[i])
+const outputPath=(path,mode,key)=>[...(mode==='inside'?path:path.slice(0,-1)),key]
+const cleanName=s=>s.trim().replace(/\s+/g,' ').toLowerCase()
+const folded=s=>normalize(s).replace(/[\s-]/g,'')
+function validKey(k){
+ if(typeof k!=='string'||!k||k.length>80||cleanName(k)!==k||/[<>\x00-\x1f]/.test(k)||Object.hasOwn(Object.prototype,k))return false
+ if(baseNames.has(k))return editable(baseNames.get(k))
+ return ![...baseNames.keys()].some(n=>folded(n)===folded(k)) && !targets.some(i=>folded(N[i])===folded(k))
+}
+function validate(obj,local=false){
+ if(!obj||typeof obj!=='object'||Array.isArray(obj)||Object.keys(obj).length>2000)throw Error('Lista inválida')
+ const out=Object.create(null)
+ for(const [key,v] of Object.entries(obj)){
+  if(!validKey(key))throw Error('Nombre desconocido o ya clasificado en el catálogo base: '+key)
+  if(local&&v===null){out[key]=null;continue}
+  if(!v||v.path?.includes?.(key)||!['inside','beside'].includes(v.mode)||!Array.isArray(v.path)||!v.path.length||!stablePaths.get(baseNames.get(v.path.at(-1)))?.some(r=>JSON.stringify(routeNames(r))===JSON.stringify(v.path)))throw Error('Revisa la ruta de '+key)
+  out[key]={mode:v.mode,path:v.path}
+ }
+ return out
+}
+function checkCombined(rows){
+ for(const [key,v] of Object.entries(rows))if(v&&v.path.some(n=>rows[n]))throw Error('La referencia tiene cambios propios. Elige otra rama o revisa primero '+key+'.')
+}
+function preferredRoute(i){
+ const v=active[N[i]]
+ return v?[0,...outputPath(v.path,v.mode,N[i]).slice(0,-1).map(n=>baseNames.get(n)),i]:null
+}
+function rebuild(){
+ active={...published,...drafts}
+ for(const key of Object.keys(active))if(!active[key])delete active[key]
+ for(const i of all)if(i>initialMax)delete N[i]
+ all.splice(0,all.length,...baseNames.values())
+ for(const k in kids)delete kids[k]
+ Object.assign(kids,structuredClone(baseKids))
+ let next=initialMax
+ for(const [key,v] of Object.entries(active)){
+  let i=baseNames.get(key)
+  if(i===undefined){i=++next;N[i]=key;index[i]=normalize(key);all.push(i)}
+  const p=outputPath(v.path,v.mode,key).at(-2)
+  const pid=p===undefined?0:baseNames.get(p)
+  if(v.mode==='beside'){
+   const ref=baseNames.get(v.path.at(-1))
+   if(kids[ref])kids[ref]=kids[ref].filter(k=>k!==i)
+  }
+  kids[pid]=[i,...(kids[pid]||[]).filter(k=>k!==i)]
+ }
+ D.roots=kids[0]
+ all.sort((i,j)=>N[i].localeCompare(N[j]))
+ for(const k in paths)delete paths[k]
+ walk([0])
+ loose.splice(0,loose.length,...all.filter(i=>!paths[i]))
+ $('#changes').textContent='Mis cambios · '+Object.keys(active).length
+}
+function commit(next){
+ const validated=validate(next,true)
+ checkCombined({...published,...validated})
+ if(!diskOK)throw Error('Revisa el almacenamiento del navegador antes de guardar.')
+ try{localStorage.setItem(storageKey,JSON.stringify(validated))}catch{throw Error('No se pudo guardar. Activa el almacenamiento del navegador.')}
+ drafts=validated;rebuild();historyStack=[]
+}
+function notifyUser(s){$('#notice').textContent=s;clearTimeout(notifyUser.timer);notifyUser.timer=setTimeout(()=>$('#notice').textContent='',5400)}
+function pick(path,mode){
+ chosen=path;place=mode
+ $('#choices').replaceChildren();$('#destination').hidden=false;$('#position').hidden=false
+ $('#destination').textContent=displayRoute(path)
+ $('#inside').setAttribute('aria-pressed',mode==='inside')
+ $('#beside').setAttribute('aria-pressed',mode==='beside')
+ $('#explain').textContent=mode==='inside'?'Aparecerá al abrir '+path.at(-1).toUpperCase()+'. Si tiene varias rutas, se verá en todas.':'Compartirá la carpeta '+(path.at(-2)||'Inicio').toUpperCase()+' con '+path.at(-1).toUpperCase()+'.'
+ if(baseNames.has(editKey)&&!initialLoose.has(baseNames.get(editKey)))$('#explain').textContent+=mode==='beside'?' Se quitará el vínculo directo con la referencia si existe. Se conservan las demás ramas.':' Se conservan las demás ramas.'
+ $('#preview').textContent=displayRoute(outputPath(path,mode,editKey||$('#newName').value.trim()||'Nuevo estilo'))
+}
+function findTargets(){
+ chosen=null;$('#destination').hidden=$('#position').hidden=true
+ const term=folded($('#findRef').value),el=$('#choices');el.replaceChildren();el.scrollTop=0
+ if(!term)return
+ const hits=targets.filter(i=>N[i]!==editKey&&!active[N[i]]&&folded(N[i]).includes(term)).sort((i,j)=>Number(folded(N[j])===term)-Number(folded(N[i])===term)||N[i].length-N[j].length)
+ for(const i of hits.slice(0,20))for(const r of stablePaths.get(i)){
+  const names=routeNames(r)
+  btn(el,name(i),()=>{$('#findRef').blur();pick(names,'inside')},displayRoute(names))
+ }
+ if(!hits.length)el.textContent='No hay estilos de referencia con ese nombre.'
+ if(hits.length>20)el.append('Afina la búsqueda para ver más resultados.')
+}
+function edit(key){
+ storeDialog.close();editKey=key;$('#editTitle').textContent=key?key.toUpperCase():'Nuevo estilo'
+ $('#newBox').hidden=!!key;$('#newName').value='';$('#findRef').value='';$('#editError').textContent=''
+ $('#undoEdit').hidden=!active[key];$('#undoEdit').textContent=initialLoose.has(baseNames.get(key))?'Quitar clasificación':baseNames.has(key)?'Restaurar ubicación original':'Eliminar estilo creado';findTargets()
+ if(active[key])pick(active[key].path,active[key].mode)
+ editor.showModal();$(key?'#findRef':'#newName').focus()
+}
+$('#findRef').oninput=findTargets
+$('#inside').onclick=()=>pick(chosen,'inside')
+$('#beside').onclick=()=>pick(chosen,'beside')
+$('#newName').oninput=()=>{if(chosen)pick(chosen,place)}
+$('#cancelEdit').onclick=()=>editor.close()
+$('#saveEdit').onclick=()=>{
+ try{
+  const key=editKey||cleanName($('#newName').value)
+  const duplicate=all.find(i=>folded(N[i])===folded(key))
+  if(!editKey&&duplicate!==undefined){
+   if(editable(duplicate)||active[N[duplicate]]){
+    const oldPath=chosen,oldPlace=place;edit(N[duplicate]);if(oldPath)pick(oldPath,oldPlace)
+    throw Error('Ya existe como '+name(duplicate)+'. Confirma la ubicación sin duplicarlo.')
+   }
+   throw Error('El nombre ya existe. Búscalo en el mapa.')
+  }
+  if(!chosen||!validKey(key))throw Error('Introduce un nombre válido y selecciona la ruta.')
+  const path=outputPath(chosen,place,key)
+  commit({...drafts,[key]:{mode:place,path:chosen}})
+  editor.close()
+  const i=all.find(i=>N[i]===key)
+  go([0,...path.slice(0,-1).map(x=>baseNames.get(x)),i],0,false)
+  notifyUser('Guardado en este navegador · '+name(i))
+ }catch(e){$('#editError').textContent=e.message}
+}
+$('#undoEdit').onclick=()=>{
+ try{
+ if(!confirm('¿Quitar esta clasificación en este dispositivo?'))return
+ const copy={...drafts};if(published[editKey])copy[editKey]=null;else delete copy[editKey]
+ commit(copy);editor.close();go([0,-1],0,false);notifyUser('Clasificación retirada')
+ }catch(e){$('#editError').textContent=e.message}
+}
+$('#edit').onclick=()=>edit(N[route.at(-1)])
+$('#createStyle').onclick=()=>edit('')
+$('#closeStore').onclick=()=>storeDialog.close()
+function refreshStore(){
+ $('#syncState').textContent=remoteState+' · '+Object.keys(active).length+' clasificaciones activas'
+ const list=$('#savedList');list.replaceChildren()
+ for(const [key,v] of Object.entries(active))btn(list,key.toUpperCase(),()=>edit(key),displayRoute(outputPath(v.path,v.mode,key)))
+}
+$('#changes').onclick=()=>{$('#storeError').textContent='';refreshStore();storeDialog.showModal()}
+$('#download').onclick=()=>{
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,styles:active},null,2)],{type:'application/json'}))
+ a.download='clasificaciones.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+function parseStyles(obj){if(obj.version!==1)throw Error('Versión de archivo incompatible');return validate(obj.styles)}
+$('#uploadLocal').onclick=()=>$('#chooseFile').click()
+$('#chooseFile').onchange=async e=>{
+ try{
+ const file=e.target.files[0];if(!file)return
+ if(file.size>2000000)throw Error('Archivo demasiado grande')
+ const rows=parseStyles(JSON.parse(await file.text()))
+ if(!confirm('¿Integrar '+Object.keys(rows).length+' clasificaciones? En caso de coincidencia se usará la ruta importada.'))return
+ commit({...drafts,...rows});refreshStore();go([0],0,false);$('#storeError').textContent='Copia importada.'
+ }catch(err){$('#storeError').textContent=err.message}finally{e.target.value=''}
+}
+async function loadStyles(){
+ try{drafts=validate(JSON.parse(localStorage.getItem(storageKey)||'{}'),true)}catch{diskOK=false;notifyUser('No se pudieron leer los cambios locales.')}
+ rebuild();draw()
+ if(location.protocol.startsWith('http')){
+  try{
+   const res=await fetch('./clasificaciones.json',{cache:'no-store'})
+   if(!res.ok)throw Error()
+   const incoming=parseStyles(await res.json());checkCombined({...incoming,...drafts});published=incoming
+   remoteState='GitHub · '+Object.keys(published).length+' publicadas'
+   const current=N[route.at(-1)]
+   rebuild()
+   if(current&&active[current])route=preferredRoute(all.find(i=>N[i]===current))
+   draw()
+  }catch{remoteState='No se pudo comprobar la copia de GitHub'}
+  if(storeDialog.open)refreshStore()
+ }
+}
+loadStyles()
+
+window.onresize=draw
 </script></html>
 
 
