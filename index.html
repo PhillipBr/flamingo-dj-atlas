@@ -22,6 +22,30 @@
 #djGuide p{line-height:1.45}
 #djButton{color:#64e8cd}
 #djButton[hidden]{display:none}
+
+#browseMusic{color:#72ead7;border-color:#395c60}
+#browseMusic[hidden],#musicList [hidden]{display:none}
+#musicList{width:min(620px,96vw);height:min(780px,90dvh);padding:16px;background:#151824;color:#f7f7ff;border:1px solid #484d64;border-radius:19px;overflow:hidden}
+#musicList[open]{display:flex;flex-direction:column;gap:10px}
+#musicList::backdrop{background:#070811c9}
+#musicList .musicBar{display:flex;align-items:center;gap:8px}
+#musicList h2{margin:0;font-size:18px;flex:1;overflow-wrap:anywhere}
+#musicList button{border:1px solid #454961;border-radius:10px;padding:10px}
+#musicList button[aria-pressed=true]{background:#38283e;border-color:#fa98c6;color:#ffa4cd}
+#musicList .musicTabs button{flex:1;font-size:14px}
+#musicList input{margin:0;width:100%;max-width:100%;min-width:0;font-size:16px}
+#musicList small{font-size:12px;color:#bec4d8}
+#musicRows{overflow-y:auto;overscroll-behavior:contain;flex:1;min-height:0}
+#musicRows .musicRow{display:flex;gap:9px;align-items:center;text-decoration:none;padding:11px 4px;color:#f5f6ff;border-bottom:1px solid #30354a;font-size:15px}
+#musicRows a:hover{background:#23273a}
+#musicRows .musicRow span{flex:1;overflow-wrap:anywhere}
+#musicRows .musicRow small{display:block;margin-top:4px}
+#musicRows strong{color:#ff9bc7;font-variant-numeric:tabular-nums;font-size:14px}
+#musicRows h3{color:#6fe6d0;font-size:13px;position:sticky;top:0;background:#1e2434;margin:0;padding:9px;border-radius:7px}
+#musicRows h3.alt{color:#d5b7ff}
+#musicMore{width:100%;margin-top:8px}
+#musicLoad{line-height:1.5;overflow:auto}
+#musicLoad input{padding:8px 0}
 @media(max-width:650px){header{gap:5px;padding:9px 3%}header button{font-size:13px;padding:10px 6px}header #home{width:100%;text-align:center}input,select{font-size:16px}aside{padding:8px 3%}#group{padding:8px}article{padding:10px 3%}.bar{gap:6px}.actions button{padding:9px;font-size:14px}#panel{max-height:110px}button{touch-action:manipulation}svg.map{max-height:65vh}body{padding-bottom:env(safe-area-inset-bottom)}}
 </style>
 <header><button id="home"><b><span>▂▅█▃▆</span>　FLAMINGO <span>DJ</span></b></button><button class="box" id="edm">Explore EDM</button><button id="guides">Compare guides ↗</button><input type="search" placeholder="Search genres…" aria-label="Search genres"></header>
@@ -102,11 +126,19 @@
 <p>Period guide · <a href="https://cratto.app/genres/rock" target="_blank" rel="noopener">CRATTO ↗</a> · <a href="https://www.musicgenreslist.com/music-rock/" target="_blank" rel="noopener">Music Genres List ↗</a></p>
 <a href="https://www.pujamusic.com/rock-atlas/index.html" target="_blank" rel="noopener">Explore the Puja Music chronology wheel ↗</a>
 </dialog>
+<dialog id="musicList" aria-labelledby="musicHeading">
+<div class="musicBar"><h2 id="musicHeading"></h2><button id="musicClose" aria-label="Close music list">✕</button></div>
+<div id="musicLoad" hidden><p>Open your private Flamingo.atlas.gz file to browse this genre. Your library stays in this tab and is never uploaded.</p><input type="file" id="musicFile" accept=".gz"><p id="musicError" role="alert"></p></div>
+<div class="musicBar musicTabs" hidden><button id="artistTab">Artists</button><button id="songTab">Songs</button></div>
+<input type="search" id="musicFind" placeholder="Filter this list" aria-label="Filter this list" hidden>
+<small id="musicHint" aria-live="polite"></small>
+<div id="musicRows"></div>
+</dialog>
 <dialog id="djGuide" aria-labelledby="djTitle">
 <div class="bar"><h2 id="djTitle"></h2><button class="box" id="closeDj">Close ✕</button></div>
 <div id="djContent"></div>
 </dialog>
-<main><article><div class="bar"><div><h1></h1><small id="sub"></small></div><div class="actions"><button class="box" id="djButton" hidden>DJ guide</button><button class="box" id="rockHistory" hidden>Rock history</button><button class="box" id="moveMode" hidden>Drag</button><button id="edit" hidden>Classify</button><button class="box" id="mode" aria-pressed="false">▦ View all</button><button class="box" id="back">← Back</button></div></div><div id="sortHint" hidden>Drag a genre onto another and confirm the new path. Use Edit placement to move it to another branch.</div><div id="stage"></div><footer></footer></article>
+<main><article><div class="bar"><div><h1></h1><small id="sub"></small></div><div class="actions"><button class="box" id="browseMusic" hidden>Artists &amp; Songs</button><button class="box" id="djButton" hidden>DJ guide</button><button class="box" id="rockHistory" hidden>Rock history</button><button class="box" id="moveMode" hidden>Drag</button><button id="edit" hidden>Classify</button><button class="box" id="mode" aria-pressed="false">▦ View all</button><button class="box" id="back">← Back</button></div></div><div id="sortHint" hidden>Drag a genre onto another and confirm the new path. Use Edit placement to move it to another branch.</div><div id="stage"></div><footer></footer></article>
 <aside><h2>Your path</h2><div class="path" aria-live="polite"></div><button class="box" id="group"></button><button class="box" id="special">Special Categories ↗</button><button id="changes">My changes</button><section id="panel"></section></aside></main>
 <dialog id="guide" aria-labelledby="guideTitle">
 <div class="bar"><h2 id="guideTitle">Compare guides</h2><button id="closeGuide" aria-label="Close">✕</button></div>
@@ -305,6 +337,7 @@ $('.path').replaceChildren();route.forEach((x,j)=>btn($('.path'),name(x),()=>go(
 $('#group').innerHTML='Unclassified <span class="pink">'+fmt(loose.length)+' ↗</span>'
 panel.replaceChildren();function label(t){let l=document.createElement('label');l.textContent=t;panel.append(l)}
 panel.scrollTop=0
+$('#browseMusic').hidden=!!search||id<=0
 const dj=$('#djButton'),details=electronicInfo[id]
 dj.hidden=!!search||!(details||N[route[1]]==='electronic')
 dj.textContent=details?.b.length?'DJ guide · BPM':'DJ guide'
@@ -682,6 +715,89 @@ stage.addEventListener('pointermove',e=>{
  if(e.clientY<65)window.scrollBy(0,-22)
 })
 for(const event of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(event,finishDrag)
+
+// Library data is embedded only in the private build. The public page accepts a local file.
+;(()=>{
+ const dlg=$('#musicList'),rows=$('#musicRows'),find=$('#musicFind'),hint=$('#musicHint')
+ let lib,loading,genre,tab,results,limit
+ const validID=/^[A-Za-z0-9]{22}$/
+ async function decode(file){
+  const stream=file.stream().pipeThrough(new DecompressionStream('gzip'))
+  const data=await new Response(stream).json()
+  if(data.version!==1||!['artists','songs'].every(k=>Array.isArray(data[k])&&data[k].every(r=>Array.isArray(r)&&typeof r[0]==='string'&&typeof r[1]==='string'&&(r[2]===null||Number.isFinite(r[2]))&&Array.isArray(r[4])&&typeof r[5]==='string')))throw Error('Invalid library')
+  return data
+ }
+ function render(){
+  limit=50
+  const words=normalize(find.value.trim()).split(/\s+/)
+  const filtered=find.value.trim()?results[tab].filter(r=>words.every(w=>normalize(r[0]+' '+r[1]).includes(w))):results[tab]
+  rows.replaceChildren();rows.scrollTop=0
+  const main=filtered.filter(r=>results.scope.has(r[5])).length
+  hint.textContent=fmt(filtered.length)+' results · Estimated fit first, then popularity ↓'
+  if(!filtered.length){rows.textContent=find.value?'No matches in this genre.':'No linked '+tab+' yet.';return}
+  function append(start){
+   const frag=document.createDocumentFragment()
+   for(let i=start;i<Math.min(limit,filtered.length);i++){
+    const [title,by,pop,sp,tags,primary]=filtered[i],artist=tab==='artists'
+    if(i===0||i===main){
+     let heading=document.createElement('h3')
+     heading.className=i<main?'':'alt'
+     heading.textContent=(i<main?(artist?'Main genre':'Primary style'):'Associated')+' · '+fmt(i<main?main:filtered.length-main)
+     frag.append(heading)
+    }
+    const link=validID.test(sp),el=document.createElement(link?'a':'div')
+    if(link){el.href='https://open.spotify.com/'+(artist?'artist/':'track/')+sp;el.target='_blank';el.rel='noopener noreferrer'}
+    el.className='musicRow'
+    const label=document.createElement('span'),meta=document.createElement('small'),score=document.createElement('strong')
+    label.textContent=title
+    const match=tags.find(t=>results.scope.has(t))
+    meta.textContent=artist?(primary?'Main · '+primary.toUpperCase():'Main genre uncertain'):[by,match!==N[genre]?match?.toUpperCase():''].filter(Boolean).join(' · ')
+    score.textContent=pop??'—';score.title='Popularity'
+    label.append(meta);el.append(label,score);frag.append(el)
+   }
+   rows.append(frag)
+   if(limit<filtered.length){
+    const more=document.createElement('button');more.id='musicMore';more.textContent='Show more'
+    more.onclick=()=>{more.remove();limit+=50;append(limit-50)};rows.append(more)
+   }
+  }
+  append(0)
+ }
+ function select(k){
+  tab=k;find.value=''
+  for(const [id,kind] of [['artistTab','artists'],['songTab','songs']]){
+   const b=$('#'+id);b.setAttribute('aria-pressed',String(tab===kind));b.textContent=(kind==='artists'?'Artists':'Songs')+' ('+fmt(results[kind].length)+')'
+  }
+  render()
+ }
+ function openData(){
+  const scope=new Set(),pending=[genre]
+  while(pending.length){let i=pending.pop();if(scope.has(N[i]))continue;scope.add(N[i]);pending.push(...(kids[i]||[]))}
+  results={scope}
+  for(const k of ['artists','songs']){
+   results[k]=lib[k].filter(r=>r[4].some(t=>scope.has(t))).sort((a,b)=>Number(scope.has(b[5]))-Number(scope.has(a[5]))||(b[2]??-1)-(a[2]??-1)||a[0].localeCompare(b[0]))
+  }
+  $('#musicLoad').hidden=true;$('.musicTabs').hidden=find.hidden=false
+  select('artists')
+ }
+ async function load(file){
+  hint.textContent='Opening library…';$('#musicError').textContent=''
+  try{lib=await file;if(dlg.open)openData()}
+  catch{loading=null;hint.textContent='';$('#musicLoad').hidden=false;$('#musicError').textContent='Could not read the library. Choose a valid Flamingo.atlas.gz file in a recent browser.'}
+ }
+ $('#browseMusic').onclick=()=>{
+  genre=route.at(-1);$('#musicHeading').textContent=name(genre);rows.replaceChildren()
+  $('.musicTabs').hidden=find.hidden=true;$('#musicLoad').hidden=true;hint.textContent=''
+  dlg.showModal()
+  if(lib)return openData()
+  if(!D.library){$('#musicLoad').hidden=false;return}
+  loading??=Promise.resolve().then(()=>decode(new Blob([Uint8Array.from(atob(D.library),c=>c.charCodeAt(0))])))
+  load(loading)
+ }
+ $('#musicFile').onchange=e=>{if(e.target.files[0])load(decode(e.target.files[0]))}
+ $('#artistTab').onclick=()=>select('artists');$('#songTab').onclick=()=>select('songs')
+ $('#musicClose').onclick=()=>dlg.close();find.oninput=render
+})()
 
 loadStyles()
 let previousWidth=innerWidth;window.onresize=()=>{if(previousWidth!==innerWidth){previousWidth=innerWidth;draw()}}
