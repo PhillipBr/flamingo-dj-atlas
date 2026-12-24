@@ -370,12 +370,13 @@ q.oninput=()=>{page=0;draw()};q.onkeydown=e=>{if(e.key==='Escape'){q.value='';pa
 let showDistribution=()=>{}, resetDistribution=()=>{}
 function draw(){
 let id=route.at(-1), a=id===0?D.roots:(kids[id]||[]), search=normalize(q.value.trim()), listing=search||id===-1, mobile=innerWidth<=650
+a=showDistribution(listing?-1:id)||a
 let arr=search?all.filter(i=>index[i].includes(search)||hhMatch(i,search)||folded(N[i]).includes(folded(search))).sort((a,b)=>Number(normalize(N[b])===search||hhMatch(b,search))-Number(normalize(N[a])===search||hhMatch(a,search))):id===-1?loose:a
 if(id===-1&&!search&&refFilter)arr=arr.filter(i=>refFilter==='any'?Object.keys(refs(N[i])).length:!!refs(N[i])[refFilter])
 let size=listing?24:mobile?(innerWidth<360?6:8):10, pages=Math.max(1,Math.ceil(arr.length/size));page=Math.min(pages-1,page)
 let expanded=full&&(listing||a.length>0)
 let slice=expanded?[...arr]:arr.slice(page*size,(page+1)*size)
-if(expanded&&!search)slice.sort((i,j)=>N[i].localeCompare(N[j],'en'))
+if(expanded&&id===-1&&!search)slice.sort((i,j)=>N[i].localeCompare(N[j],'en'))
 document.querySelector('main').classList.toggle('full',!!expanded)
 let mode=$('#mode')
 mode.hidden=!listing&&!a.length
@@ -391,7 +392,7 @@ $('#group').innerHTML='Unclassified <span class="pink">'+fmt(loose.length)+' ↗
 panel.replaceChildren();function label(t){let l=document.createElement('label');l.textContent=t;panel.append(l)}
 panel.scrollTop=0
 $('#browseMusic').hidden=!!search||id<0
-showDistribution(listing?-1:id)
+
 const dj=$('#djButton'),details=electronicInfo[id]
 dj.hidden=!!search||!(details||N[route[1]]==='electronic')
 dj.textContent=details?.b.length?'DJ guide · BPM':'DJ guide'
@@ -480,7 +481,7 @@ if(!slice.length)list.textContent='No matches found.'
 }else{
 let w=mobile?400:900,h=mobile?(slice.length>6?508:440):590,x=w/2,y=mobile?(slice.length>6?254:253):h/2,accent=colors[D.roots.indexOf(route[1])%colors.length]||'#ff89b7',lines='',nodes=''
 slice.forEach((i,j)=>{
-let angle=2*Math.PI*j/slice.length-Math.PI/2, X=mobile?(j%2?301:99):x+326*Math.cos(angle),Y=mobile?[36,36,108,108,398,398,470,470][j]:y+228*Math.sin(angle),c=id?accent:colors[j],count=kids[i]?.length||0
+let angle=2*Math.PI*j/slice.length-Math.PI/2, X=mobile?(j%2?301:99):x+326*Math.cos(angle),Y=mobile?[36,36,108,108,398,398,470,470][j]:y+228*Math.sin(angle),c=id?accent:colors[D.roots.indexOf(i)],count=kids[i]?.length||0
 lines+='<path d="M'+x+' '+y+' Q'+x+' '+(y+(Y-y)*.72)+' '+X+' '+Y+'" stroke="'+c+'" opacity=".53" fill="none" stroke-width="1.6"/>'
 let t=name(i),l=t.length>17?' textLength="157" lengthAdjust="spacingAndGlyphs"':''
 let wrapAt=mobile&&t.length>19?[...t.matchAll(/ /g)].map(m=>m.index).sort((a,b)=>Math.abs(a-t.length/2)-Math.abs(b-t.length/2))[0]:0
@@ -841,16 +842,19 @@ for(const event of ['pointerup','pointercancel','lostpointercapture'])stage.addE
   }
   return scope
  }
- resetDistribution=()=>{counts.clear();expandedStats=false}
+ const popularity=new Map()
+ let baseline=0
+ resetDistribution=()=>{counts.clear();popularity.clear();expandedStats=false}
  function countSongs(id){
   if(!id)return lib.songs.length
   if(counts.has(id))return counts.get(id)
-  let n=0;stamp++
+  let n=0,sum=0,known=0;stamp++
   for(const tag of scopeOf(id)){
    for(const index of byTag.get(tag)||[]){
-    if(marks[index]!==stamp){marks[index]=stamp;n++}
+    if(marks[index]!==stamp){marks[index]=stamp;n++;const pop=lib.songs[index][2];if(Number.isFinite(pop)){sum+=pop;known++}}
    }
   }
+  popularity.set(id,(sum+20*baseline)/(known+20))
   counts.set(id,n);return n
  }
  function catalog(){
@@ -867,6 +871,9 @@ for(const event of ['pointerup','pointercancel','lostpointercapture'])stage.addE
   stats.replaceChildren()
   if(id<0)return
   if(!byTag){
+   let sum=0,known=0
+   for(const row of lib.songs)if(Number.isFinite(row[2])){sum+=row[2];known++}
+   baseline=sum/Math.max(1,known)
    byTag=new Map();marks=new Uint32Array(lib.songs.length)
    lib.songs.forEach((row,i)=>{for(const tag of row[4]){
     if(!byTag.has(tag))byTag.set(tag,[])
@@ -875,6 +882,9 @@ for(const event of ['pointerup','pointercancel','lostpointercapture'])stage.addE
   }
   const total=countSongs(id),branches=id?kids[id]||[]:D.roots
   const sorted=branches.map(i=>[i,countSongs(i)]).sort((a,b)=>b[1]-a[1]||name(a[0]).localeCompare(name(b[0])))
+  const scale=Math.log1p(sorted[0]?.[1]||1)
+  const score=i=>counts.get(i)?0.7*popularity.get(i)+30*Math.log1p(counts.get(i))/scale:0
+  const ranked=[...branches].sort((a,b)=>score(b)-score(a)||counts.get(b)-counts.get(a))
   const head=document.createElement('div');head.className='summary'
   const open=document.createElement('button')
   open.textContent=fmt(total)+' songs ↗'+(branches.length?' · Including subgenres':'')
@@ -897,8 +907,9 @@ for(const event of ['pointerup','pointercancel','lostpointercapture'])stage.addE
   }
   stats.append(grid)
   const note=document.createElement('small')
-  note.textContent='Share of this section · Songs can belong to multiple branches or only to this level.'
+  note.textContent='Map order: 70% song popularity · 30% song count (log scale). Shares show song counts only and can overlap.'
   stats.append(note)
+  return ranked
  }
  showDistribution=id=>{
   if(activeScope!==id)expandedStats=false
@@ -909,7 +920,7 @@ for(const event of ['pointerup','pointercancel','lostpointercapture'])stage.addE
   stats.textContent='Loading song counts…'
   if(!loading){
    loading=catalog()
-   loading.then(data=>{lib=data;updateStats()}).catch(()=>{loading=null;stats.textContent='Song counts unavailable. Open Artists & Songs to retry.'})
+   loading.then(data=>{lib=data;draw()}).catch(()=>{loading=null;stats.textContent='Song counts unavailable. Open Artists & Songs to retry.'})
   }
  }
  function openData(){
@@ -923,7 +934,7 @@ for(const event of ['pointerup','pointercancel','lostpointercapture'])stage.addE
  }
  async function load(file){
   hint.textContent='Opening library…';$('#musicError').textContent=''
-  try{lib=await file;showDistribution(activeScope);if(dlg.open)openData()}
+  try{lib=await file;byTag=null;resetDistribution();draw();if(dlg.open)openData()}
   catch{loading=null;hint.textContent='';$('#musicLoad').hidden=false;$('#musicError').textContent='Could not read the library. Check your connection, close this window and try again.'}
  }
  $('#browseMusic').onclick=()=>{
