@@ -61,6 +61,38 @@
 #musicLoad input{padding:8px 0}
 @media(max-width:650px){header{gap:5px;padding:9px 3%}header button{font-size:13px;padding:10px 6px}header #home{width:100%;text-align:center}input,select{font-size:16px}aside{padding:8px 3%}#group{padding:8px}article{padding:10px 3%}.bar{gap:6px}.actions button{padding:9px;font-size:14px}#panel{max-height:110px}button{touch-action:manipulation}svg.map{max-height:65vh}body{padding-bottom:env(safe-area-inset-bottom)}}
 </style>
+<style>
+#phoneBack,#phoneLinks{display:none}
+@media(max-width:950px){
+ body header{position:sticky;top:0;z-index:9;background:#10121afc;display:grid;grid-template-columns:1fr auto 1fr;gap:4px;padding:4px 3% 8px}
+ header #home{grid-column:2;grid-row:1;padding:5px 0;min-height:40px;white-space:nowrap}
+ header input[type=search]{grid-column:1/-1;width:100%;margin:0;min-width:0;height:42px;font-size:16px}
+ #phoneBack:not([hidden]){display:block;grid-column:1;grid-row:1;justify-self:start;color:#ff98bf;font-weight:600;padding:0;min-height:42px}
+ header #guides,header #edm,article #back{display:none}
+ #phoneLinks{display:flex;justify-content:center;gap:10px;padding:8px}
+ main aside,main.full aside{order:1;position:static;width:100%;max-height:none}
+ main article{padding:4px 3% 12px}
+ main article>.bar,main.full article>.bar{display:contents}
+ article>.bar>div:first-child{order:5;text-align:center;margin:12px 0 4px}
+ article h1{font-size:18px}
+ article #sub{font-size:12px}
+ article .actions{order:3;justify-content:center;gap:6px}
+ article .actions button{font-size:13px;padding:8px}
+ article #songStats{order:6;margin-top:8px}
+ article footer{order:2;margin:0 0 6px;min-height:0;padding:0}
+ article footer:not(:has(button)){display:none}
+ article footer button{min-height:44px}
+ article #stage{order:1;margin:0 auto}
+ article #sortHint{order:0}
+ article #stage svg.map{max-height:calc(100svh - 202px);min-height:420px}
+ article .list,main.full article .list{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:7px;margin:8px 0}
+ article .list button{font-size:13px;min-height:58px;padding:9px;overflow-wrap:anywhere}
+ article .list button small{font-size:12px}
+ main.full article .actions,article:has(.list) .actions{order:0;padding:6px 0}
+ main.full article>.bar>div:first-child,article:has(.list)>.bar>div:first-child{order:-1}
+}
+</style>
+
 <header><button id="home"><b><span>▂▅█▃▆</span>　FLAMINGO <span>DJ</span></b></button><button class="box" id="edm">Explore EDM</button><button id="guides">Compare guides ↗</button><input type="search" placeholder="Search genres…" aria-label="Search genres"></header>
 <style>
 #edit,#changes{color:var(--pink);background:#342236;border:1px solid #7b4565}
@@ -322,18 +354,25 @@ for(const [oldName,newName] of Object.entries(D.legacyFolders)){
 const index=Object.fromEntries(all.map(i=>[i,normalize(N[i]+' '+(aliases[N[i]]||'')+' '+(hip[i]?.a.join(' ')||'')+' '+(rockInfo[i]?.a.join(' ')||'')+' '+(electronicInfo[i]?.a.join(' ')||'')+' '+(popInfo[i]?.a.join(' ')||''))]))
 $('#mode').onclick=()=>{full=!full;draw();window.scrollTo(0,0)}
 let route=[0],page=0,filter='All',historyStack=[]
+
+const phoneBack=btn($('header'),'← Back',()=>{if(page&&!full){page--;draw();window.scrollTo(0,0)}else $('#back').click()})
+phoneBack.id='phoneBack'
+const phoneLinks=document.createElement('div')
+phoneLinks.id='phoneLinks'
+$('aside').prepend(phoneLinks)
+for(const key of ['edm','guides'])btn(phoneLinks,$('#'+key).textContent,()=>$('#'+key).click(),'','box')
 function go(next,p=0,save=true){sorting=false;if(save)historyStack.push([route,page,q.value,filter,window.scrollY]);route=next;page=p;q.value='';draw();window.scrollTo(0,0)}
 function openId(i){go(preferredRoute(i)||paths[i]?.slice().sort((a,b)=>a.length-b.length).find(r=>r[1]===route[1])||paths[i]?.slice().sort((a,b)=>a.length-b.length)[0]||[0,-1,i])}
 function btn(el,t,fn,extra='',cls=''){let b=document.createElement('button');b.className=cls;b.textContent=t;b.onclick=fn;if(extra){let s=document.createElement('small');s.textContent=extra;b.append(s)}el.append(b);return b}
 function back(){sorting=false;if(q.value){q.value='';page=0;draw();return}let h=historyStack.pop();if(h){[route,page,q.value,filter]=h;draw();window.scrollTo(0,h[4])}else go(route.slice(0,-1).length?route.slice(0,-1):[0],0,false)}
-$('#special').onclick=()=>openId(D.special);$('#home').onclick=()=>go([0]);$('#group').onclick=()=>{refFilter='';go([0,-1])};$('#back').onclick=back
+$('#special').onclick=()=>openId(D.special);$('#home').onclick=()=>{full=false;go([0])};$('#group').onclick=()=>{refFilter='';go([0,-1])};$('#back').onclick=back
 q.oninput=()=>{page=0;draw()};q.onkeydown=e=>{if(e.key==='Escape'){q.value='';page=0;draw()}}
 let showDistribution=()=>{}, resetDistribution=()=>{}
 function draw(){
-let id=route.at(-1), a=id===0?D.roots:(kids[id]||[]), search=normalize(q.value.trim()), listing=search||id===-1, mobile=innerWidth<650
+let id=route.at(-1), a=id===0?D.roots:(kids[id]||[]), search=normalize(q.value.trim()), listing=search||id===-1, mobile=innerWidth<=650
 let arr=search?all.filter(i=>index[i].includes(search)||hhMatch(i,search)||folded(N[i]).includes(folded(search))).sort((a,b)=>Number(normalize(N[b])===search||hhMatch(b,search))-Number(normalize(N[a])===search||hhMatch(a,search))):id===-1?loose:a
 if(id===-1&&!search&&refFilter)arr=arr.filter(i=>refFilter==='any'?Object.keys(refs(N[i])).length:!!refs(N[i])[refFilter])
-let size=listing?24:mobile?6:10, pages=Math.max(1,Math.ceil(arr.length/size));page=Math.min(pages-1,page)
+let size=listing?24:mobile?(innerWidth<360?6:8):10, pages=Math.max(1,Math.ceil(arr.length/size));page=Math.min(pages-1,page)
 let expanded=full&&(listing||a.length>0)
 let slice=expanded?[...arr]:arr.slice(page*size,(page+1)*size)
 if(expanded&&!search)slice.sort((i,j)=>N[i].localeCompare(N[j],'en'))
@@ -344,7 +383,7 @@ mode.setAttribute('aria-pressed',String(full))
 mode.textContent=full?(listing?'Page view':'◎ Map view'):'▦ View all ('+fmt(arr.length)+')'
 $('#edit').hidden=!!search||id<=0||(!editable(id)&&!active[N[id]])
 $('#edit').textContent=(active[N[id]]||!initialLoose.has(id))?'Edit placement':'Classify'
-$('#back').hidden=!search&&!id&&!historyStack.length&&!page
+phoneBack.hidden=$('#back').hidden=!search&&!id&&!historyStack.length&&!page
 $('h1').textContent=search?'Results':id?name(id):'Genre families'
 $('#sub').textContent=listing?fmt(arr.length)+(arr.length===1?' genre':' genres'):!id?D.roots.length+' families · '+fmt(baseNames.size-D.groups.length-D.added.length)+' from Every Noise · '+D.added.length+' new · '+D.groups.length+' folders':a.length?a.length+(a.length===1?' subgenre':' subgenres')+' · Suggested classification':paths[id]?'No subgenres yet':'Awaiting classification'
 $('.path').replaceChildren();route.forEach((x,j)=>btn($('.path'),name(x),()=>go(route.slice(0,j+1)),j?'Level '+j:'Home'))
@@ -439,12 +478,14 @@ btn(list,name(i),()=>listing?openId(i):go([...route,i]),!paths[i]&&Object.keys(r
 }
 if(!slice.length)list.textContent='No matches found.'
 }else{
-let w=mobile?400:900,h=mobile?570:590,x=w/2,y=h/2,accent=colors[D.roots.indexOf(route[1])%colors.length]||'#ff89b7',lines='',nodes=''
+let w=mobile?400:900,h=mobile?(slice.length>6?508:440):590,x=w/2,y=mobile?(slice.length>6?254:253):h/2,accent=colors[D.roots.indexOf(route[1])%colors.length]||'#ff89b7',lines='',nodes=''
 slice.forEach((i,j)=>{
-let angle=2*Math.PI*j/slice.length-Math.PI/2, X=mobile?(j%2?301:99):x+326*Math.cos(angle),Y=mobile?[48,48,134,134,520,520][j]:y+228*Math.sin(angle),c=id?accent:colors[j],count=kids[i]?.length||0
+let angle=2*Math.PI*j/slice.length-Math.PI/2, X=mobile?(j%2?301:99):x+326*Math.cos(angle),Y=mobile?[36,36,108,108,398,398,470,470][j]:y+228*Math.sin(angle),c=id?accent:colors[j],count=kids[i]?.length||0
 lines+='<path d="M'+x+' '+y+' Q'+x+' '+(y+(Y-y)*.72)+' '+X+' '+Y+'" stroke="'+c+'" opacity=".53" fill="none" stroke-width="1.6"/>'
-let t=name(i),l=t.length>18?' textLength="157" lengthAdjust="spacingAndGlyphs"':''
-nodes+='<g role="button" tabindex="0" aria-label="'+esc(t)+'" data-id="'+i+'" transform="translate('+X+' '+Y+')"><rect x="-91" y="-32" width="182" height="64" rx="18" fill="#191c2a" stroke="'+c+'"/><text y="-3" font-weight="700" font-size="15" fill="'+c+'"'+l+'>'+esc(t)+'</text><text y="17" fill="#d4d5e4" font-size="13">'+(count?count+(count===1?' branch':' branches'):'View details')+'  ›</text></g>'
+let t=name(i),l=t.length>17?' textLength="157" lengthAdjust="spacingAndGlyphs"':''
+let wrapAt=mobile&&t.length>19?[...t.matchAll(/ /g)].map(m=>m.index).sort((a,b)=>Math.abs(a-t.length/2)-Math.abs(b-t.length/2))[0]:0
+let caption=wrapAt?[t.slice(0,wrapAt),t.slice(wrapAt+1)].map((v,k)=>'<text y="'+(k?4:-12)+'" font-weight="700" font-size="14" fill="'+c+'" '+(v.length>18?'textLength="155" lengthAdjust="spacingAndGlyphs"':'')+'>'+esc(v)+'</text>').join(''):'<text y="-3" font-weight="700" font-size="15" fill="'+c+'"'+l+'>'+esc(t)+'</text>'
+nodes+='<g role="button" tabindex="0" aria-label="'+esc(t)+'" data-id="'+i+'" transform="translate('+X+' '+Y+')"><rect x="-91" y="-32" width="182" height="64" rx="18" fill="#191c2a" stroke="'+c+'"/>'+caption+'<text y="'+(wrapAt?22:17)+'" fill="#d4d5e4" font-size="13">'+(count?count+(count===1?' branch':' branches'):'View details')+'  ›</text></g>'
 })
 let title=id?name(id):'FLAMINGO DJ',disc=Array.from({length:16},(_,k)=>'<circle r="'+(69+k*2.1)+'" fill="none" stroke="'+accent+'" opacity="'+(k%4?.12:.36)+'"/>').join('')
 stage.innerHTML='<svg class="map zoom" viewBox="0 0 '+w+' '+h+'" text-anchor="middle">'+lines+'<g id="musicCenter" role="button" tabindex="0" aria-label="Artists and songs for '+esc(title).replaceAll('"','&quot;')+'" transform="translate('+x+' '+y+')"><circle r="104" fill="#10111b"/>'+disc+'<circle r="65" fill="'+accent+'" opacity=".14"/><text y="-28" font-size="12" fill="'+accent+'">'+(id?'Level '+(route.length-1):'Home')+'</text><text fill="#fff" y="6" font-size="17" font-weight="700" '+(title.length>13?'textLength="150" lengthAdjust="spacingAndGlyphs"':'')+'>'+esc(title)+'</text><text y="32" fill="'+accent+'" font-size="13" font-weight="600">Artists &amp; Songs ↗</text></g>'+nodes+'</svg>'
@@ -453,7 +494,7 @@ center.onclick=()=>$('#browseMusic').click()
 center.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();center.onclick()}}
 stage.querySelectorAll('g[data-id]').forEach(g=>{g.onclick=()=>go([...route,+g.dataset.id]);g.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();g.onclick()}}})
 }
-if(expanded){foot.textContent=fmt(slice.length)+" items shown"}else if(pages>1){btn(foot,'← Previous',()=>{page--;draw()}).disabled=!page;foot.append((page+1)+' / '+pages);btn(foot,'Next →',()=>{page++;draw()}).disabled=page===pages-1}
+if(expanded){foot.textContent=fmt(slice.length)+" items shown"}else if(pages>1){btn(foot,'← Previous',()=>{page--;draw();if(mobile)window.scrollTo(0,0)}).disabled=!page;foot.append((page+1)+' / '+pages);btn(foot,'Next →',()=>{page++;draw();if(mobile)window.scrollTo(0,0)}).disabled=page===pages-1}
 else if(!listing)foot.append(id?'Suggested classification · Flamingo DJ':'Choose a family to explore its branches')
 }
 const storageKey='flamingo-dj/atlas/revisiones-v1'
